@@ -42,15 +42,19 @@
       <h1 class="screen-title" style="font-size: 1.7rem;">Upload Poster Image</h1>
       <p class="screen-sub" style="margin-bottom: 18px;">Share your event poster directly to the admin board.</p>
 
-      <div class="control-grid" style="margin-bottom: 12px;">
+      <div class="control-grid" style="margin-bottom: 10px;">
         <div class="form-group" style="margin-bottom: 0;">
-          <label class="form-label" for="posterUploader">Name / USN</label>
-          <input id="posterUploader" class="input" type="text" maxlength="60" placeholder="e.g. Alex (1MS23CS001)" />
+          <label class="form-label" for="posterName">Full Name *</label>
+          <input id="posterName" class="input" type="text" maxlength="50" placeholder="e.g. Alex" required />
         </div>
         <div class="form-group" style="margin-bottom: 0;">
-          <label class="form-label" for="posterTitle">Poster Title (optional)</label>
-          <input id="posterTitle" class="input" type="text" maxlength="80" placeholder="e.g. Tech Fest" />
+          <label class="form-label" for="posterUsn">USN *</label>
+          <input id="posterUsn" class="input" type="text" maxlength="20" placeholder="e.g. 1MS23CS001" style="text-transform: uppercase;" required />
         </div>
+      </div>
+      <div class="form-group" style="margin-bottom: 14px;">
+        <label class="form-label" for="posterTitle">Poster Title *</label>
+        <input id="posterTitle" class="input" type="text" maxlength="80" placeholder="e.g. Tech Fest" required />
       </div>
 
       <!-- Dashed Dropzone + Live Preview -->

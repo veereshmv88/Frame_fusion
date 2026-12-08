@@ -42,14 +42,11 @@ function showPosterMsg(msg, isSuccess = false) {
 window.addEventListener('DOMContentLoaded', () => {
   posterSb = window.getPosterSupabaseClient ? window.getPosterSupabaseClient() : null;
 
-  // Auto-fill Name/USN if already saved on device
+  // Auto-fill Name & USN if already saved on device
   const savedName = localStorage.getItem('sticker_user_name') || '';
   const savedUsn = localStorage.getItem('sticker_user_usn') || '';
-  if (savedName && savedUsn) {
-    $('posterUploader').value = `${savedName} (${savedUsn})`;
-  } else if (savedName) {
-    $('posterUploader').value = savedName;
-  }
+  if (savedName) $('posterName').value = savedName;
+  if (savedUsn) $('posterUsn').value = savedUsn;
 
   $('btnChoosePoster').addEventListener('click', () => $('posterFileInput').click());
 
@@ -75,6 +72,27 @@ window.addEventListener('DOMContentLoaded', () => {
       return showPosterMsg('Please select a poster image first.');
     }
 
+    const name = $('posterName').value.trim().slice(0, 50);
+    const usn = $('posterUsn').value.trim().toUpperCase().slice(0, 20);
+    const title = $('posterTitle').value.trim().slice(0, 80);
+
+    if (!name) {
+      $('posterName').focus();
+      return showPosterMsg('Please enter your Full Name.');
+    }
+    if (!usn || usn.length < 4) {
+      $('posterUsn').focus();
+      return showPosterMsg('Please enter a valid USN.');
+    }
+    if (!title) {
+      $('posterTitle').focus();
+      return showPosterMsg('Please enter a Poster Title.');
+    }
+
+    $('posterUsn').value = usn;
+    localStorage.setItem('sticker_user_name', name);
+    localStorage.setItem('sticker_user_usn', usn);
+
     $('btnUploadPoster').disabled = true;
     $('btnChoosePoster').disabled = true;
     $('posterProgressWrap').style.display = 'block';
@@ -95,8 +113,7 @@ window.addEventListener('DOMContentLoaded', () => {
       $('posterProgressPct').textContent = '80%';
 
       const pubUrl = posterSb.storage.from('posters').getPublicUrl(fileName).data.publicUrl;
-      const uploaderName = $('posterUploader').value.trim().slice(0, 60) || 'Anonymous';
-      const title = $('posterTitle').value.trim().slice(0, 80);
+      const uploaderName = `${name} (${usn})`;
 
       const { error: insErr } = await posterSb.from('posters').insert({
         uploader_name: uploaderName,
