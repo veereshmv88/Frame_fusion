@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Sticker Creator</title>
+
+  <!-- Plus Jakarta Sans (UI) + 15 Sticker Fonts with display=swap -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Bangers&family=Bebas+Neue&family=Caveat:wght@700&family=Dancing+Script:wght@700&family=Fredoka:wght@600&family=Lobster&family=Luckiest+Guy&family=Noto+Sans+Kannada:wght@700&family=Orbitron:wght@700&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@700&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Poppins:wght@400;600;700&family=Righteous&display=swap"
+    rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/style.css" />
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+  <script defer src="js/config.js"></script>
+  <script type="module" src="js/user.js"></script>
+</head>
+
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Sticky Top Bar -->
+  <header class="app-topbar">
+    <div class="topbar-left">
+      <button id="btnTopBack" class="icon-circle-btn" type="button" aria-label="Go back" style="display: none;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+      </button>
+      <div class="brand-chip">
+        <img id="eventLogo" class="brand-logo" alt="Event Logo" />
+        <div id="eventEmoji" class="brand-emoji">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path
+              d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
+          </svg>
+        </div>
+        <div id="eventName" class="brand-title">Club Sticker Studio</div>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <button id="btnMyStickers" class="btn btn-sm btn-secondary" type="button"
+        style="min-height: 40px; padding: 6px 12px;">
+        My Stickers (<span id="myStickersCount">0</span>)
+      </button>
+      <span id="stepBadge" class="step-badge" style="display: none;">1 of 4</span>
+      <button id="btnThemeToggle" class="icon-circle-btn" type="button" aria-label="Toggle dark mode"
+        title="Toggle Light/Dark Mode">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="appShell" class="app-shell">
+    <!-- Offline / Slow Network Banner -->
+    <div id="offlineBanner" class="alert alert-warning" style="justify-content: space-between;">
+      <span>Connection looks offline. Check your Wi-Fi or data.</span>
+      <button id="btnRetryConnection" class="btn btn-sm btn-dark" type="button">Retry</button>
+    </div>
+
+    <div id="configBanner" class="alert alert-warning">
+      Supabase is not configured yet. Open <code>js/config.js</code>.
+    </div>
+
+    <div id="closedBanner" class="alert alert-warning">
+      Sticker creation is currently closed by the host. Please check back soon!
+    </div>
+
+    <div id="errorAlert" class="alert alert-error"></div>
+
+    <!-- SCREEN 1: Welcome Hero (Ref 1 & 7) -->
+    <section id="step1" class="step-section active">
+      <div class="hero-card">
+        <span class="step-badge" id="preloadBadge" style="display: inline-block;">Warming up AI...</span>
+        <h1 class="hero-title">Make your own sticker</h1>
+        <p class="hero-sub">Snap a selfie, remove the background in seconds, and add a custom event quote.</p>
+
+        <!-- Clean Lightweight SVG Illustration -->
+        <svg width="160" height="128" viewBox="0 0 160 128" fill="none" style="margin: 6px auto 14px; display: block;">
+          <circle cx="80" cy="64" r="52" fill="#FFF2D6" />
+          <path d="M46 94 L80 28 L114 94 Z" fill="#1A1A1A" />
+          <circle cx="106" cy="72" r="24" fill="#FF6B2C" opacity="0.9" />
+          <path d="M42 40 L45 48 L53 51 L45 54 L42 62 L39 54 L31 51 L39 48 Z" fill="#FFFFFF" />
+          <circle cx="122" cy="30" r="6" fill="#1A1A1A" />
+        </svg>
+
+        <!-- Saved Profile Pill (shown on repeat visits on same device) -->
+        <div id="savedProfileBox"
+          style="display: none; background: var(--surface); border-radius: 18px; padding: 12px 16px; margin-bottom: 14px; text-align: left; align-items: center; justify-content: space-between; gap: 10px;">
+          <div>
+            <div style="font-size: 0.75rem; font-weight: 700; color: var(--muted);">Participant</div>
+            <div id="savedProfileText" style="font-weight: 800; font-size: 0.98rem;"></div>
+          </div>
+          <button id="btnEditProfile" class="btn btn-sm btn-secondary" type="button">Edit</button>
+        </div>
+
+        <!-- Name & USN Inputs (asked once per device, required) -->
+        <div id="profileInputsBox">
+          <div class="control-grid">
+            <div class="form-group">
+              <label class="form-label" for="creatorName">Full Name *</label>
+              <input id="creatorName" class="input" type="text" maxlength="50" placeholder="e.g. Alex" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="creatorUsn">USN *</label>
+              <input id="creatorUsn" class="input" type="text" maxlength="20" placeholder="e.g. 1MS23CS001"
+                style="text-transform: uppercase;" required />
+            </div>
+          </div>
+        </div>
+
+        <button id="btnGetStarted" class="btn btn-dark btn-block" type="button">
+          Get Started
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: Upload & Background Removal (1 of 4) -->
+    <section id="step2" class="step-section">
+      <h2 class="screen-title">Upload your photo</h2>
+      <p class="screen-sub">Pick from your gallery or take a selfie. Max 10 MB.</p>
+
+      <div id="uploadDropCard" class="upload-box">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--theme-color)" stroke-width="1.8"
+          stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 8px;">
+          <rect width="18" height="18" x="3" y="3" rx="4" />
+          <circle cx="9" cy="9" r="2" />
+          <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
+        </svg>
+        <div style="font-weight: 700; margin-bottom: 4px;">Choose a photo to cut out</div>
+        <div style="font-size: 0.82rem; color: var(--muted);">Auto-resized to 1024px for fast processing</div>
+
+        <input id="galleryInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+        <input id="cameraInput" type="file" accept="image/*" capture="user" hidden />
+
+        <div class="upload-actions">
+          <button id="btnTakePhoto" class="btn btn-dark" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+              <circle cx="12" cy="13" r="3" />
+            </svg>
+            Take Photo
+          </button>
+          <button id="btnChooseGallery" class="btn btn-secondary" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" x2="12" y1="3" y2="15" />
+            </svg>
+            Choose from Gallery
+          </button>
+        </div>
+      </div>
+
+      <!-- Ref 7 Progress Bar Card while removing background -->
+      <div id="bgLoader" class="progress-card" style="display: none;">
+        <div class="progress-header">
+          <span id="bgLoaderText">Removing background...</span>
+          <span id="bgProgressPct">10%</span>
+        </div>
+        <div class="progress-track">
+          <div id="bgProgressBar" class="progress-fill" style="width: 10%;"></div>
+        </div>
+        <div class="skeleton" style="height: 240px; margin-top: 16px;"></div>
+      </div>
+
+      <!-- Touch-Up Workspace -->
+      <div id="cutoutWorkspace" class="card" style="display: none; margin-top: 14px;">
+        <div class="switch-row">
+          <div>
+            <div style="font-weight: 700;">Keep original background</div>
+            <div style="font-size: 0.8rem; color: var(--muted);">Use your full photo without cutout</div>
+          </div>
+          <label class="switch">
+            <input id="keepOriginalToggle" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div id="brushToolbar"
+          style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin: 10px 0;">
+          <div style="display: flex; gap: 6px;">
+            <button id="btnBrushErase" class="btn btn-sm btn-accent" type="button">Erase</button>
+            <button id="btnBrushRestore" class="btn btn-sm btn-secondary" type="button">Restore</button>
+            <button id="btnBrushUndo" class="btn btn-sm btn-outline" type="button">Undo</button>
+          </div>
+          <div class="range-row" style="min-width: 140px;">
+            <span style="font-size: 0.78rem; font-weight: 700;">Size</span>
+            <input id="brushSize" type="range" min="6" max="60" value="24" />
+          </div>
+        </div>
+
+        <div class="canvas-stage checkerboard" style="width: 340px; height: 340px;">
+          <canvas id="touchupCanvas" width="340" height="340"></canvas>
+        </div>
+
+        <button id="btnToStep3" class="btn btn-dark btn-block" type="button">
+          Next: Pick a Quote
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: Quote Picker (2 of 4) -->
+    <section id="step3" class="step-section">
+      <h2 class="screen-title">Pick a quote</h2>
+      <p class="screen-sub">Tap a quote card to add it to your sticker.</p>
+
+      <div id="categoryChips" class="pill-scroll">
+        <button class="chip active" data-cat="All" type="button">All</button>
+        <button class="chip" data-cat="Funny" type="button">Funny</button>
+        <button class="chip" data-cat="Motivational" type="button">Motivational</button>
+        <button class="chip" data-cat="Club Theme" type="button">Club Theme</button>
+        <button class="chip" data-cat="Love" type="button">Love</button>
+        <button class="chip" data-cat="Custom" type="button">Custom</button>
+      </div>
+
+      <div id="quoteGrid" class="quote-list">
+        <!-- Skeleton Loader -->
+        <div class="skeleton" style="height: 68px;"></div>
+        <div class="skeleton" style="height: 68px;"></div>
+        <div class="skeleton" style="height: 68px;"></div>
+      </div>
+
+      <button id="btnToStep4" class="btn btn-dark btn-block" type="button" style="margin-top: 16px;">
+        Customize Sticker
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14" />
+          <path d="m12 5 7 7-7 7" />
+        </svg>
+      </button>
+    </section>
+
+    <!-- SCREEN 4: Editor with Draggable Bottom Sheet (3 of 4) -->
+    <section id="step4" class="step-section">
+      <div class="editor-layout">
+        <!-- Canvas Preview (Always Visible) -->
+        <div class="editor-preview-col">
+          <div class="canvas-stage checkerboard" style="width: 340px; height: 340px;">
+            <canvas id="stickerCanvas" width="340" height="340"></canvas>
+          </div>
+          <div style="font-size: 0.78rem; color: var(--muted); text-align: center;">
+            Drag, pinch-to-zoom, or rotate directly on the canvas
+          </div>
+        </div>
+
+        <!-- White Rounded Bottom Sheet -->
+        <div id="editorSheet" class="editor-sheet">
+          <div id="sheetHandleWrap" class="sheet-handle-wrap" title="Drag or tap to expand">
+            <div class="sheet-handle"></div>
+          </div>
+
+          <div class="sheet-tabs">
+            <button class="tool-tab active" data-tab="tabText" type="button">Text</button>
+            <button class="tool-tab" data-tab="tabBorder" type="button">Border</button>
+            <button class="tool-tab" data-tab="tabShape" type="button">Shape</button>
+            <button class="tool-tab" data-tab="tabEffects" type="button">Effects</button>
+            <button class="tool-tab" data-tab="tabBg" type="button">Background</button>
+            <button class="tool-tab" data-tab="tabDeco" type="button">Stickers</button>
+          </div>
+
+          <div class="sheet-body">
+            <!-- TAB: TEXT -->
+            <div id="tabText" class="tool-panel active">
+              <div class="form-group">
+                <label class="form-label" for="fontFamily">Font Style (15 Fonts)</label>
+                <select id="fontFamily" class="select">
+                  <option value="Noto Sans Kannada">Noto Sans Kannada (ಕನ್ನಡ)</option>
+                  <option value="Poppins">Poppins</option>
+                  <option value="Fredoka">Fredoka</option>
+                  <option value="Bangers">Bangers</option>
+                  <option value="Pacifico">Pacifico</option>
+                  <option value="Permanent Marker">Permanent Marker</option>
+                  <option value="Anton">Anton</option>
+                  <option value="Bebas Neue">Bebas Neue</option>
+                  <option value="Lobster">Lobster</option>
+                  <option value="Righteous">Righteous</option>
+                  <option value="Caveat">Caveat</option>
+                  <option value="Orbitron">Orbitron</option>
+                  <option value="Playfair Display">Playfair Display</option>
+                  <option value="Abril Fatface">Abril Fatface</option>
+                  <option value="Dancing Script">Dancing Script</option>
+                  <option value="Luckiest Guy">Luckiest Guy</option>
+                </select>
+              </div>
+              <div class="control-grid">
+                <div class="form-group">
+                  <label class="form-label">Text Color</label>
+                  <input id="textColor" class="input" type="color" value="#ffffff" style="padding: 4px;" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Outline Color</label>
+                  <input id="textStrokeColor" class="input" type="color" value="#1a1a1a" style="padding: 4px;" />
+                </div>
+              </div>
+              <div class="control-grid">
+                <div class="form-group">
+                  <label class="form-label">Font Size</label>
+                  <input id="textSize" type="range" min="14" max="54" value="26" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Outline</label>
+                  <input id="textStrokeWidth" type="range" min="0" max="10" value="4" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Curved Arc</label>
+                <input id="textCurve" type="range" min="-100" max="100" value="0" style="width: 100%;" />
+              </div>
+              <div class="switch-row">
+                <span style="font-weight: 700; font-size: 0.88rem;">Text Shadow</span>
+                <label class="switch"><input id="textShadow" type="checkbox" checked /><span
+                    class="slider"></span></label>
+              </div>
+              <div style="display: flex; gap: 8px; margin-top: 6px;">
+                <button class="btn btn-sm btn-secondary text-pos-btn" data-pos="top" type="button"
+                  style="flex: 1;">Top</button>
+                <button class="btn btn-sm btn-secondary text-pos-btn" data-pos="center" type="button"
+                  style="flex: 1;">Center</button>
+                <button class="btn btn-sm btn-secondary text-pos-btn" data-pos="bottom" type="button"
+                  style="flex: 1;">Bottom</button>
+              </div>
+            </div>
+
+            <!-- TAB: BORDER -->
+            <div id="tabBorder" class="tool-panel">
+              <div class="form-group">
+                <label class="form-label">Die-Cut Border Thickness</label>
+                <input id="borderThickness" type="range" min="0" max="24" value="10" style="width: 100%;" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Die-Cut Border Color</label>
+                <input id="borderColor" class="input" type="color" value="#ffffff" style="padding: 4px;" />
+              </div>
+            </div>
+
+            <!-- TAB: SHAPE -->
+            <div id="tabShape" class="tool-panel">
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+                <button class="btn btn-sm btn-accent shape-btn" data-shape="freecut" type="button">Free-cut</button>
+                <button class="btn btn-sm btn-secondary shape-btn" data-shape="circle" type="button">Circle</button>
+                <button class="btn btn-sm btn-secondary shape-btn" data-shape="square" type="button">Square</button>
+                <button class="btn btn-sm btn-secondary shape-btn" data-shape="rounded" type="button">Rounded</button>
+                <button class="btn btn-sm btn-secondary shape-btn" data-shape="heart" type="button">Heart</button>
+                <button class="btn btn-sm btn-secondary shape-btn" data-shape="star" type="button">Star</button>
+              </div>
+            </div>
+
+            <!-- TAB: EFFECTS -->
+            <div id="tabEffects" class="tool-panel">
+              <div class="form-group">
+                <label class="form-label">Filter Preset</label>
+                <select id="filterPreset" class="select">
+                  <option value="none">None (Original)</option>
+                  <option value="bw">Black & White</option>
+                  <option value="sepia">Sepia</option>
+                  <option value="vintage">Vintage</option>
+                  <option value="popart">Pop-Art</option>
+                </select>
+              </div>
+              <div class="control-grid">
+                <div class="form-group">
+                  <label class="form-label">Scale</label>
+                  <input id="subjScale" type="range" min="30" max="180" value="100" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Rotation</label>
+                  <input id="subjRotate" type="range" min="-180" max="180" value="0" />
+                </div>
+              </div>
+              <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                <button id="btnFlipX" class="btn btn-sm btn-secondary" type="button" style="flex: 1;">Flip H</button>
+                <button id="btnFlipY" class="btn btn-sm btn-secondary" type="button" style="flex: 1;">Flip V</button>
+              </div>
+              <div class="control-grid">
+                <div class="form-group">
+                  <label class="form-label">Brightness</label>
+                  <input id="fxBrightness" type="range" min="-50" max="50" value="0" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Contrast</label>
+                  <input id="fxContrast" type="range" min="-50" max="50" value="0" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Saturation</label>
+                <input id="fxSaturation" type="range" min="-100" max="100" value="0" style="width: 100%;" />
+              </div>
+              <div class="switch-row">
+                <span style="font-weight: 700; font-size: 0.88rem;">Drop Shadow</span>
+                <label class="switch"><input id="fxShadow" type="checkbox" checked /><span
+                    class="slider"></span></label>
+              </div>
+              <div class="switch-row">
+                <span style="font-weight: 700; font-size: 0.88rem;">Neon Glow</span>
+                <label class="switch"><input id="fxGlow" type="checkbox" /><span class="slider"></span></label>
+              </div>
+            </div>
+
+            <!-- TAB: BACKGROUND -->
+            <div id="tabBg" class="tool-panel">
+              <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px;">
+                <button class="btn btn-sm btn-accent bg-type-btn" data-bg="transparent"
+                  type="button">Transparent</button>
+                <button class="btn btn-sm btn-secondary bg-type-btn" data-bg="solid" type="button">Solid</button>
+                <button class="btn btn-sm btn-secondary bg-type-btn" data-bg="gradient" type="button">Gradient</button>
+                <button class="btn btn-sm btn-secondary bg-type-btn" data-bg="pattern" type="button">Pattern</button>
+              </div>
+              <div id="bgSolidOpts" class="form-group" style="display: none;">
+                <label class="form-label">Color</label>
+                <input id="bgColor1" class="input" type="color" value="#ffeaa7" style="padding: 4px;" />
+              </div>
+              <div id="bgGradOpts" class="control-grid" style="display: none;">
+                <div class="form-group">
+                  <label class="form-label">Start</label>
+                  <input id="bgGrad1" class="input" type="color" value="#FF6B2C" style="padding: 4px;" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">End</label>
+                  <input id="bgGrad2" class="input" type="color" value="#B6F03C" style="padding: 4px;" />
+                </div>
+              </div>
+              <div id="bgPatternOpts" class="form-group" style="display: none;">
+                <label class="form-label">Pattern Style</label>
+                <select id="bgPatternStyle" class="select">
+                  <option value="dots">Polka Dots</option>
+                  <option value="stripes">Diagonal Stripes</option>
+                  <option value="checker">Retro Checker</option>
+                  <option value="confetti">Party Confetti</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- TAB: DECORATIONS -->
+            <div id="tabDeco" class="tool-panel">
+              <div class="deco-grid">
+                <button class="deco-btn" data-deco="⭐" type="button">⭐</button>
+                <button class="deco-btn" data-deco="✨" type="button">✨</button>
+                <button class="deco-btn" data-deco="❤️" type="button">❤️</button>
+                <button class="deco-btn" data-deco="💖" type="button">💖</button>
+                <button class="deco-btn" data-deco="🔥" type="button">🔥</button>
+                <button class="deco-btn" data-deco="🎉" type="button">🎉</button>
+                <button class="deco-btn" data-deco="😎" type="button">😎</button>
+                <button class="deco-btn" data-deco="👑" type="button">👑</button>
+                <button class="deco-btn" data-deco="💬" type="button">💬</button>
+                <button class="deco-btn" data-deco="💭" type="button">💭</button>
+                <button class="deco-btn" data-deco="⚡" type="button">⚡</button>
+                <button class="deco-btn" data-deco="🌈" type="button">🌈</button>
+              </div>
+              <button id="btnDeleteSelected" class="btn btn-sm btn-danger btn-block" type="button"
+                style="margin-top: 10px;">
+                Delete Selected Sticker
+              </button>
+            </div>
+          </div>
+
+          <!-- Sticky Footer: Undo / Redo / Reset / Save -->
+          <div class="sheet-footer">
+            <button id="btnUndo" class="icon-circle-btn" type="button" aria-label="Undo" title="Undo">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7v6h6" />
+                <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+              </svg>
+            </button>
+            <button id="btnRedo" class="icon-circle-btn" type="button" aria-label="Redo" title="Redo">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 7v6h-6" />
+                <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" />
+              </svg>
+            </button>
+            <button id="btnResetDesign" class="btn btn-sm btn-secondary" type="button">Reset</button>
+            <button id="btnSaveSticker" class="btn btn-dark" type="button" style="flex: 1; min-height: 48px;">
+              Save Sticker
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: Saving & Success (4 of 4) -->
+    <section id="step5" class="step-section">
+      <div id="savingLoader" class="progress-card">
+        <div class="progress-header">
+          <span id="uploadStatusText">Saving your sticker...</span>
+          <span id="uploadProgressPct">15%</span>
+        </div>
+        <div class="progress-track">
+          <div id="uploadProgressBar" class="progress-fill" style="width: 15%;"></div>
+        </div>
+        <div class="skeleton" style="height: 220px; margin-top: 16px;"></div>
+      </div>
+
+      <div id="uploadFailedBox" class="card" style="display: none; text-align: center;">
+        <h3 class="screen-title">Upload Interrupted</h3>
+        <p id="uploadFailMsg" class="screen-sub">Your sticker was downloaded to your phone, but uploading failed.</p>
+        <div style="display: flex; gap: 10px; flex-direction: column;">
+          <button id="btnRetryUpload" class="btn btn-dark btn-block" type="button">Retry Upload</button>
+          <button id="btnBackFromFail" class="btn btn-secondary btn-block" type="button">Back to Editor</button>
+        </div>
+      </div>
+
+      <div id="saveSuccess" class="card" style="display: none; text-align: center;">
+        <h2 class="screen-title">Your sticker is ready!</h2>
+        <p class="screen-sub">Added to the club gallery. Download it below if you'd like a copy.</p>
+        <div class="canvas-stage checkerboard" style="width: 240px; height: 240px; margin: 12px auto 18px;">
+          <img id="finalPreviewImg" alt="Your finished sticker"
+            style="max-width: 100%; max-height: 100%; object-fit: contain;" />
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <a id="btnManualDownload" class="btn btn-secondary btn-block" download="my-sticker.webp">Download Sticker</a>
+          <button id="btnViewMyStickers" class="btn btn-outline btn-block" type="button">View My Stickers</button>
+          <button id="btnCreateAnother" class="btn btn-dark btn-block" type="button">
+            Create Another
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MY STICKERS VIEW -->
+    <section id="myStickersSection" class="step-section">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+        <div>
+          <h2 class="screen-title" style="margin: 0;">My Stickers</h2>
+          <p id="myStickersSub" class="screen-sub" style="margin: 2px 0 0;">Stickers you created on this device</p>
+        </div>
+        <button id="btnCloseMyStickers" class="btn btn-sm btn-secondary" type="button">← Back</button>
+      </div>
+      <div id="myStickersGrid" class="gallery-grid" style="grid-template-columns: repeat(2, 1fr);"></div>
+    </section>
+  </main>
+</body>
+
+</html>

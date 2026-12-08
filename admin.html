@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Admin Dashboard - Sticker Creator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/admin.js"></script>
+</head>
+<body>
+  <header class="app-topbar">
+    <div class="topbar-left">
+      <div class="brand-chip">
+        <div class="brand-emoji">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
+        </div>
+        <div class="brand-title">Sticker Admin</div>
+      </div>
+    </div>
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <a href="index.html" class="btn btn-sm btn-secondary" target="_blank">User Page</a>
+      <button id="btnThemeToggle" class="icon-circle-btn" type="button" aria-label="Toggle dark mode">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+      <button id="btnLogout" class="btn btn-sm btn-outline" type="button" style="display: none;">Logout</button>
+    </div>
+  </header>
+
+  <main class="admin-shell">
+    <div id="configBanner" class="alert alert-warning">
+      Supabase is not configured yet. Open <code>js/config.js</code>.
+    </div>
+    <div id="adminAlert" class="alert alert-error"></div>
+    <div id="adminSuccess" class="alert alert-success"></div>
+
+    <!-- LOGIN -->
+    <section id="loginCard" class="card" style="max-width: 420px; margin: 40px auto;">
+      <h1 class="screen-title">Admin Login</h1>
+      <p class="screen-sub">Sign in with your admin username or email and password.</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label" for="adminEmail">Username or Email</label>
+          <input id="adminEmail" class="input" type="text" placeholder="admingrafik" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="adminPassword">Password</label>
+          <input id="adminPassword" class="input" type="password" placeholder="••••••••" required />
+        </div>
+        <button class="btn btn-dark btn-block" type="submit">
+          Sign In
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </form>
+    </section>
+
+    <!-- DASHBOARD -->
+    <div id="dashboard" style="display: none;">
+      <!-- Top Stat Cards (Ref 6/7) -->
+      <section class="stats-grid">
+        <div class="stat-card" style="background: var(--hero-bg);">
+          <div class="form-label" style="margin: 0;">Total Stickers</div>
+          <div id="statTotalStickers" class="stat-value">0</div>
+        </div>
+        <div class="stat-card" style="background: var(--pastel-cream);">
+          <div class="form-label" style="margin: 0;">Top Quote</div>
+          <div id="statMostUsedQuote" class="stat-value" style="font-size: 1.15rem; margin-top: 10px;">None yet</div>
+        </div>
+        <div class="stat-card">
+          <div class="form-label" style="margin: 0;">Creation Open</div>
+          <div class="switch-row" style="margin-top: 10px; padding: 0;">
+            <span id="quickStatusLabel" style="font-weight: 800; font-size: 1.1rem;">Open</span>
+            <label class="switch">
+              <input id="quickCreationToggle" type="checkbox" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pill Navigation Tabs -->
+      <nav class="admin-tabs">
+        <button class="chip active" data-panel="panelGallery" type="button">Gallery</button>
+        <button class="chip" data-panel="panelQuotes" type="button">Quotes (<span id="statQuotesCount">0</span>)</button>
+        <button class="chip" data-panel="panelUpload" type="button">Upload</button>
+        <button class="chip" data-panel="panelSettings" type="button">Settings</button>
+      </nav>
+
+      <!-- PANEL: GALLERY -->
+      <section id="panelGallery" class="admin-tab-panel active">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <h2 class="screen-title" style="margin: 0; font-size: 1.3rem;">
+              <span class="live-dot"></span>Live Gallery
+            </h2>
+            <div style="display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 3px;">
+              <button id="btnViewGrouped" class="btn btn-sm btn-dark" type="button" style="min-height: 34px; padding: 4px 12px;">By USN</button>
+              <button id="btnViewAll" class="btn btn-sm btn-secondary" type="button" style="min-height: 34px; padding: 4px 12px; border: none; background: transparent;">All</button>
+            </div>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="btnRefreshGallery" class="btn btn-sm btn-secondary" type="button">Refresh</button>
+            <button id="btnDownloadZip" class="btn btn-sm btn-dark" type="button">Download All (ZIP)</button>
+          </div>
+        </div>
+
+        <!-- Drill-down header when viewing a single USN's stickers -->
+        <div id="userDrillHeader" class="card" style="display: none; padding: 14px 18px; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <button id="btnBackToGroups" class="btn btn-sm btn-secondary" type="button">← All Users</button>
+            <div>
+              <div id="drillUserTitle" style="font-weight: 800; font-size: 1.05rem;"></div>
+              <div id="drillUserCount" style="font-size: 0.8rem; color: var(--muted);"></div>
+            </div>
+          </div>
+          <button id="btnDownloadUserZip" class="btn btn-sm btn-dark" type="button">Download User ZIP</button>
+        </div>
+
+        <div id="galleryGrid" class="gallery-grid">
+          <div class="skeleton" style="aspect-ratio: 1/1;"></div>
+          <div class="skeleton" style="aspect-ratio: 1/1;"></div>
+          <div class="skeleton" style="aspect-ratio: 1/1;"></div>
+          <div class="skeleton" style="aspect-ratio: 1/1;"></div>
+        </div>
+
+        <div style="text-align: center; margin-top: 18px;">
+          <button id="btnLoadMore" class="btn btn-secondary" type="button" style="display: none;">Load More Stickers</button>
+        </div>
+      </section>
+
+      <!-- PANEL: QUOTES -->
+      <section id="panelQuotes" class="admin-tab-panel">
+        <div id="quotesList"></div>
+        <button id="fabAddQuote" class="fab-add" type="button" aria-label="Add Quote" title="Add Quote">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        </button>
+      </section>
+
+      <!-- PANEL: UPLOAD READY-MADE -->
+      <section id="panelUpload" class="admin-tab-panel">
+        <div class="card">
+          <h2 class="screen-title" style="font-size: 1.3rem;">Upload Ready-Made Sticker</h2>
+          <p class="screen-sub">Add pre-made club stickers directly to the gallery.</p>
+          <form id="adminUploadForm">
+            <div class="form-group">
+              <label class="form-label" for="adminStickerFile">Sticker Image (PNG, WEBP, JPG)</label>
+              <input id="adminStickerFile" class="input" type="file" accept="image/*" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="adminStickerLabel">Label / Creator (optional)</label>
+              <input id="adminStickerLabel" class="input" type="text" placeholder="Admin (Ready-Made)" />
+            </div>
+            <button class="btn btn-dark btn-block" type="submit">Upload Sticker</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- PANEL: SETTINGS -->
+      <section id="panelSettings" class="admin-tab-panel">
+        <div class="card">
+          <h2 class="screen-title" style="font-size: 1.3rem;">Event Settings</h2>
+          <form id="settingsForm">
+            <div class="control-grid">
+              <div class="form-group">
+                <label class="form-label" for="setEventName">Event Name</label>
+                <input id="setEventName" class="input" type="text" maxlength="80" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="setThemeColor">Accent Color</label>
+                <input id="setThemeColor" class="input" type="color" style="padding: 4px;" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="setLogoFile">Event Logo</label>
+              <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <input id="setLogoFile" class="input" type="file" accept="image/*" style="flex: 1;" />
+                <button id="btnRemoveLogo" class="btn btn-sm btn-outline" type="button">Remove Logo</button>
+              </div>
+            </div>
+
+            <div class="switch-row">
+              <div>
+                <div style="font-weight: 700;">Open Sticker Creation</div>
+                <div style="font-size: 0.82rem; color: var(--muted);">Updates participant phones in real time</div>
+              </div>
+              <label class="switch">
+                <input id="setIsOpen" type="checkbox" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <button class="btn btn-dark btn-block" type="submit" style="margin-top: 12px;">Save Settings</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Add Quote Modal (triggered by FAB) -->
+  <div id="addQuoteModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 18, 35, 0.65); z-index: 100; align-items: center; justify-content: center; padding: 18px;">
+    <div class="card" style="max-width: 420px; width: 100%;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <h3 style="margin: 0;">Add New Quote</h3>
+        <button id="btnCloseQuoteModal" class="icon-circle-btn" type="button" style="width: 38px; height: 38px;">✕</button>
+      </div>
+      <form id="addQuoteForm">
+        <div class="form-group">
+          <label class="form-label" for="newQuoteText">Quote Text</label>
+          <input id="newQuoteText" class="input" type="text" maxlength="140" placeholder="Enter quote..." required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="newQuoteCategory">Category</label>
+          <select id="newQuoteCategory" class="select">
+            <option value="Funny">Funny</option>
+            <option value="Motivational">Motivational</option>
+            <option value="Club Theme">Club Theme</option>
+            <option value="Love">Love</option>
+            <option value="Custom">Custom</option>
+          </select>
+        </div>
+        <button class="btn btn-dark btn-block" type="submit">Add Quote</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Full-Resolution Lightbox Modal -->
+  <div id="stickerLightbox" style="display: none; position: fixed; inset: 0; background: rgba(15, 18, 35, 0.78); z-index: 100; align-items: center; justify-content: center; padding: 20px;">
+    <div class="card" style="max-width: 460px; width: 100%; text-align: center; position: relative;">
+      <button id="btnCloseLightbox" class="icon-circle-btn" type="button" style="position: absolute; top: 12px; right: 12px; width: 40px; height: 40px;">✕</button>
+      <div class="canvas-stage checkerboard" style="width: 300px; height: 300px; margin: 12px auto;">
+        <img id="lightboxImg" alt="Full sticker" style="max-width: 100%; max-height: 100%; object-fit: contain;" />
+      </div>
+      <div id="lightboxMeta" style="font-weight: 700;"></div>
+    </div>
+  </div>
+</body>
+</html>
