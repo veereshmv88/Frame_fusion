@@ -284,7 +284,6 @@ function applyEventSettings() {
   }
 
   const closed = creation_open === false;
-  $('closedBanner').classList.toggle('visible', closed);
   $('btnGetStarted').disabled = closed;
   $('btnChooseGallery').disabled = closed;
   $('btnTakePhoto').disabled = closed;
