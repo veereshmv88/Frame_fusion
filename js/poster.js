@@ -120,9 +120,13 @@ window.addEventListener('DOMContentLoaded', () => {
 
       $('posterProgressBar').style.width = '100%';
       $('posterProgressPct').textContent = '100%';
-      showPosterMsg('Poster uploaded successfully! Visible in Admin -> Poster Images.', true);
 
-      // Reset form for another upload
+      // Show Done screen with uploaded poster preview
+      $('posterDoneImg').src = pubUrl;
+      $('posterUploadCard').style.display = 'none';
+      $('posterDoneCard').style.display = 'block';
+
+      // Reset form inputs in background
       selectedFile = null;
       $('posterFileInput').value = '';
       $('posterPreview').style.display = 'none';
@@ -132,7 +136,12 @@ window.addEventListener('DOMContentLoaded', () => {
     } finally {
       $('btnChoosePoster').disabled = false;
       $('btnUploadPoster').disabled = !selectedFile;
-      setTimeout(() => { $('posterProgressWrap').style.display = 'none'; }, 1200);
+      $('posterProgressWrap').style.display = 'none';
     }
+  });
+
+  $('btnUploadAnotherPoster').addEventListener('click', () => {
+    $('posterDoneCard').style.display = 'none';
+    $('posterUploadCard').style.display = 'block';
   });
 });
