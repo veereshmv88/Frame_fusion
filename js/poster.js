@@ -74,7 +74,6 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const name = $('posterName').value.trim().slice(0, 50);
     const usn = $('posterUsn').value.trim().toUpperCase().slice(0, 20);
-    const title = $('posterTitle').value.trim().slice(0, 80);
 
     if (!name) {
       $('posterName').focus();
@@ -83,10 +82,6 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!usn || usn.length < 4) {
       $('posterUsn').focus();
       return showPosterMsg('Please enter a valid USN.');
-    }
-    if (!title) {
-      $('posterTitle').focus();
-      return showPosterMsg('Please enter a Poster Title.');
     }
 
     $('posterUsn').value = usn;
@@ -117,7 +112,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
       const { error: insErr } = await posterSb.from('posters').insert({
         uploader_name: uploaderName,
-        title,
+        title: '',
         image_url: pubUrl
       });
 
@@ -125,12 +120,11 @@ window.addEventListener('DOMContentLoaded', () => {
 
       $('posterProgressBar').style.width = '100%';
       $('posterProgressPct').textContent = '100%';
-      showPosterMsg('Poster uploaded successfully! Visible in Admin -> Upload -> Poster Images.', true);
+      showPosterMsg('Poster uploaded successfully! Visible in Admin -> Poster Images.', true);
 
       // Reset form for another upload
       selectedFile = null;
       $('posterFileInput').value = '';
-      $('posterTitle').value = '';
       $('posterPreview').style.display = 'none';
       $('posterEmptyHint').style.display = 'block';
     } catch (err) {
