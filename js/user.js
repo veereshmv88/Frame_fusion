@@ -160,8 +160,9 @@ function goToStep(stepNum) {
   document.querySelectorAll('.step-section').forEach((s) => s.classList.remove('active'));
   $(`step${stepNum}`).classList.add('active');
 
-  // Top bar: back button & "1 of 4" badge on screens 2..5
+  // Top bar: back button & "1 of 4" badge on screens 2..5; hide My Stickers during steps 2..4 so topbar never crowds
   $('btnTopBack').style.display = (stepNum > 1 && stepNum < 5) ? 'inline-flex' : 'none';
+  $('btnMyStickers').style.display = (stepNum === 1 || stepNum === 5) ? 'inline-flex' : 'none';
   if (stepNum === 1) {
     $('stepBadge').style.display = 'none';
   } else {
@@ -621,23 +622,21 @@ function updateDieCutBorder() {
   sil.width = CANVAS_SIZE;
   sil.height = CANVAS_SIZE;
   const sctx = sil.getContext('2d');
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
+  // 8-direction stamp is 2x faster and visually identical
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
     sctx.drawImage(off, Math.cos(a) * thickness, Math.sin(a) * thickness);
   }
   sctx.globalCompositeOperation = 'source-in';
   sctx.fillStyle = color;
   sctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
-  fabric.Image.fromURL(sil.toDataURL(), (bImg) => {
-    if (borderLayer) fCanvas.remove(borderLayer);
-    borderLayer = bImg;
-    borderLayer.set({ left: 0, top: 0, selectable: false, evented: false });
-    fCanvas.add(borderLayer);
-    fCanvas.sendToBack(borderLayer);
-    if (bgLayer) fCanvas.sendToBack(bgLayer);
-    scheduleCanvasRender();
-  });
+  // Create Fabric image synchronously from canvas element (no slow toDataURL/fromURL)
+  borderLayer = new fabric.Image(sil, { left: 0, top: 0, selectable: false, evented: false });
+  fCanvas.add(borderLayer);
+  fCanvas.sendToBack(borderLayer);
+  if (bgLayer) fCanvas.sendToBack(bgLayer);
+  scheduleCanvasRender();
 }
 
 const debouncedBorderUpdate = debounce(updateDieCutBorder, 60);
@@ -792,14 +791,23 @@ function renderQuoteOnCanvas(forcePos) {
     : null;
 
   if (curve === 0) {
-    quoteGroup = new fabric.Text(text, {
+    // Use Textbox so long quotes wrap cleanly onto 2-3 readable lines instead of overflowing
+    quoteGroup = new fabric.Textbox(text, {
       left: prevLeft, top: prevTop, originX: 'center', originY: 'center',
-      fontFamily, fontSize, fill, stroke, strokeWidth, paintFirst: 'stroke', shadow, textAlign: 'center'
+      width: CANVAS_SIZE - 32,
+      fontFamily, fontSize, fill, stroke, strokeWidth, paintFirst: 'stroke', shadow, textAlign: 'center',
+      splitByGrapheme: false
     });
   } else {
+    // Clamp arc angle to max 150 degrees so long quotes never loop into a full circle
     const chars = Array.from(text);
-    const radius = Math.max(65, 320 - Math.abs(curve) * 2.2);
-    const totalAngle = (chars.length * fontSize * 0.58) / radius;
+    const radius = Math.max(85, 320 - Math.abs(curve) * 2.1);
+    const maxArc = Math.PI * 0.85;
+    const rawAngle = (chars.length * fontSize * 0.54) / radius;
+    const totalAngle = Math.min(maxArc, rawAngle);
+    const effectiveFontSize = rawAngle > maxArc
+      ? Math.max(10, Math.floor(fontSize * (maxArc / rawAngle)))
+      : fontSize;
     const startAngle = -totalAngle / 2;
     const isUp = curve > 0;
     const letterObjs = chars.map((ch, i) => {
@@ -810,14 +818,14 @@ function renderQuoteOnCanvas(forcePos) {
         top: isUp ? -radius * (1 - Math.cos(angle)) : radius * (1 - Math.cos(angle)),
         originX: 'center', originY: 'center',
         angle: ((isUp ? -angle : angle) * 180) / Math.PI,
-        fontFamily, fontSize, fill, stroke, strokeWidth, paintFirst: 'stroke', shadow
+        fontFamily, fontSize: effectiveFontSize, fill, stroke, strokeWidth, paintFirst: 'stroke', shadow
       });
     });
     quoteGroup = new fabric.Group(letterObjs, { left: prevLeft, top: prevTop, originX: 'center', originY: 'center' });
   }
 
-  // Auto-fit wide quotes inside the 340px canvas so text never clips at the edges
-  const maxTextWidth = CANVAS_SIZE - 28;
+  // Auto-fit if still wider than canvas
+  const maxTextWidth = CANVAS_SIZE - 24;
   if (quoteGroup.width > maxTextWidth) {
     const fitScale = maxTextWidth / quoteGroup.width;
     quoteGroup.set({ scaleX: fitScale, scaleY: fitScale });
@@ -869,12 +877,12 @@ function applyEffectsToSubject() {
   subjectObj.filters = filters;
   subjectObj.applyFilters();
   scheduleCanvasRender();
-  debouncedBorderUpdate();
 }
 
-const debouncedEffects = debounce(applyEffectsToSubject, 60);
+const debouncedEffects = debounce(applyEffectsToSubject, 90);
 ['subjScale', 'subjRotate', 'fxBrightness', 'fxContrast', 'fxSaturation', 'filterPreset', 'fxShadow', 'fxGlow']
   .forEach((id) => $(id).addEventListener('input', debouncedEffects));
+['subjScale', 'subjRotate'].forEach((id) => $(id).addEventListener('change', updateDieCutBorder));
 
 $('btnFlipX').addEventListener('click', () => {
   if (!subjectObj) return;
