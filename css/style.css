@@ -57,6 +57,8 @@ html, body {
   color: var(--text);
   line-height: 1.5;
   min-height: 100vh;
+  overscroll-behavior: none;
+  overscroll-behavior-y: none;
   transition: background var(--transition), color var(--transition);
 }
 
