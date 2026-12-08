@@ -61,7 +61,7 @@
     </div>
   </header>
 
-  <main id="appShell" class="app-shell">
+  <main id="appShell" class="app-shell wide-welcome">
     <!-- Offline / Slow Network Banner -->
     <div id="offlineBanner" class="alert alert-warning" style="justify-content: space-between;">
       <span>Connection looks offline. Check your Wi-Fi or data.</span>
@@ -78,59 +78,89 @@
 
     <div id="errorAlert" class="alert alert-error"></div>
 
-    <!-- SCREEN 1: Welcome Hero (Ref 1 & 7) -->
+    <!-- SCREEN 1: Dual Welcome Heroes (Left: Upload Poster | Right: Make Your Own Sticker) -->
     <section id="step1" class="step-section active">
-      <div class="hero-card">
-        <span class="step-badge" id="preloadBadge" style="display: inline-block;">Warming up AI...</span>
-        <h1 class="hero-title">Make your own sticker</h1>
-        <p class="hero-sub">Snap a selfie, remove the background in seconds, and add a custom event quote.</p>
-
-        <!-- Clean Lightweight SVG Illustration -->
-        <svg width="160" height="128" viewBox="0 0 160 128" fill="none" style="margin: 6px auto 14px; display: block;">
-          <circle cx="80" cy="64" r="52" fill="#FFF2D6" />
-          <path d="M46 94 L80 28 L114 94 Z" fill="#1A1A1A" />
-          <circle cx="106" cy="72" r="24" fill="#FF6B2C" opacity="0.9" />
-          <path d="M42 40 L45 48 L53 51 L45 54 L42 62 L39 54 L31 51 L39 48 Z" fill="#FFFFFF" />
-          <circle cx="122" cy="30" r="6" fill="#1A1A1A" />
-        </svg>
-
-        <!-- Saved Profile Pill (shown on repeat visits on same device) -->
-        <div id="savedProfileBox"
-          style="display: none; background: var(--surface); border-radius: 18px; padding: 12px 16px; margin-bottom: 14px; text-align: left; align-items: center; justify-content: space-between; gap: 10px;">
+      <div class="welcome-dual-grid">
+        <!-- LEFT BIG SECTION: Upload Poster -->
+        <div class="hero-card" style="background: var(--pastel-lavender); display: flex; flex-direction: column; justify-content: space-between;">
           <div>
-            <div style="font-size: 0.75rem; font-weight: 700; color: var(--muted);">Participant</div>
-            <div id="savedProfileText" style="font-weight: 800; font-size: 0.98rem;"></div>
-          </div>
-          <button id="btnEditProfile" class="btn btn-sm btn-secondary" type="button">Edit</button>
-        </div>
+            <span class="step-badge" style="display: inline-block;">Poster Drop</span>
+            <h2 class="hero-title">Upload your poster</h2>
+            <p class="hero-sub">Share your designed event poster directly to the admin gallery.</p>
 
-        <!-- Name & USN Inputs (asked once per device, required) -->
-        <div id="profileInputsBox">
-          <div class="control-grid">
-            <div class="form-group">
-              <label class="form-label" for="creatorName">Full Name *</label>
-              <input id="creatorName" class="input" type="text" maxlength="50" placeholder="e.g. Alex" required />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="creatorUsn">USN *</label>
-              <input id="creatorUsn" class="input" type="text" maxlength="20" placeholder="e.g. 1MS23CS001"
-                style="text-transform: uppercase;" required />
-            </div>
+            <!-- Clean Minimal Poster SVG Illustration -->
+            <svg width="160" height="128" viewBox="0 0 160 128" fill="none" style="margin: 6px auto 14px; display: block;">
+              <rect x="34" y="14" width="92" height="100" rx="18" fill="#FFFFFF" />
+              <rect x="46" y="28" width="68" height="44" rx="10" fill="#FFF2D6" />
+              <circle cx="64" cy="46" r="9" fill="#FF6B2C" />
+              <path d="M52 68 L74 44 L94 68 Z" fill="#1A1A1A" />
+              <rect x="46" y="82" width="48" height="7" rx="3.5" fill="#1A1A1A" opacity="0.85" />
+              <rect x="46" y="95" width="32" height="6" rx="3" fill="#71717A" opacity="0.45" />
+            </svg>
           </div>
-        </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-          <button id="btnGetStarted" class="btn btn-dark" type="button" style="width: 100%; padding: 12px 14px; white-space: nowrap;">
-            Get Started
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+          <a href="poster.html" class="btn btn-dark btn-block" style="margin-top: 12px;">
+            Upload Poster
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
               stroke-linecap="round" stroke-linejoin="round">
               <path d="M5 12h14" />
               <path d="m12 5 7 7-7 7" />
             </svg>
-          </button>
-          <a href="poster.html" class="btn btn-outline" style="width: 100%; min-height: 54px; padding: 12px 14px; background: rgba(255,255,255,0.62); white-space: nowrap;">
-            Upload Poster
           </a>
+        </div>
+
+        <!-- RIGHT BIG SECTION: Make Your Own Sticker -->
+        <div class="hero-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <span class="step-badge" id="preloadBadge" style="display: inline-block;">Warming up AI...</span>
+            <h1 class="hero-title">Make your own sticker</h1>
+            <p class="hero-sub">Snap a selfie, remove the background in seconds, and add a custom event quote.</p>
+
+            <!-- Clean Lightweight SVG Illustration -->
+            <svg width="160" height="128" viewBox="0 0 160 128" fill="none" style="margin: 6px auto 14px; display: block;">
+              <circle cx="80" cy="64" r="52" fill="#FFF2D6" />
+              <path d="M46 94 L80 28 L114 94 Z" fill="#1A1A1A" />
+              <circle cx="106" cy="72" r="24" fill="#FF6B2C" opacity="0.9" />
+              <path d="M42 40 L45 48 L53 51 L45 54 L42 62 L39 54 L31 51 L39 48 Z" fill="#FFFFFF" />
+              <circle cx="122" cy="30" r="6" fill="#1A1A1A" />
+            </svg>
+          </div>
+
+          <div>
+            <!-- Saved Profile Pill (shown on repeat visits on same device) -->
+            <div id="savedProfileBox"
+              style="display: none; background: var(--surface); border-radius: 18px; padding: 12px 16px; margin-bottom: 14px; text-align: left; align-items: center; justify-content: space-between; gap: 10px;">
+              <div>
+                <div style="font-size: 0.75rem; font-weight: 700; color: var(--muted);">Participant</div>
+                <div id="savedProfileText" style="font-weight: 800; font-size: 0.98rem;"></div>
+              </div>
+              <button id="btnEditProfile" class="btn btn-sm btn-secondary" type="button">Edit</button>
+            </div>
+
+            <!-- Name & USN Inputs (asked once per device, required) -->
+            <div id="profileInputsBox">
+              <div class="control-grid">
+                <div class="form-group">
+                  <label class="form-label" for="creatorName">Full Name *</label>
+                  <input id="creatorName" class="input" type="text" maxlength="50" placeholder="e.g. Alex" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="creatorUsn">USN *</label>
+                  <input id="creatorUsn" class="input" type="text" maxlength="20" placeholder="e.g. 1MS23CS001"
+                    style="text-transform: uppercase;" required />
+                </div>
+              </div>
+            </div>
+
+            <button id="btnGetStarted" class="btn btn-dark btn-block" type="button">
+              Get Started
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
     </section>

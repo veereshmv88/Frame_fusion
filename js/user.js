@@ -170,6 +170,7 @@ function goToStep(stepNum) {
     $('stepBadge').textContent = `${stepNum - 1} of 4`;
   }
 
+  $('appShell').classList.toggle('wide-welcome', stepNum === 1);
   $('appShell').classList.toggle('wide-editor', stepNum === 4);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
