@@ -5,7 +5,7 @@
  * so repeat visits load instantly and phones never re-download the ~30MB model.
  * ============================================================
  */
-const APP_CACHE = 'sticker-app-v2';
+const APP_CACHE = 'sticker-app-v4';
 const MODEL_CACHE = 'sticker-ai-models-v1';
 
 const APP_SHELL = [
@@ -85,7 +85,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 4. Stale-While-Revalidate for App Shell & CDN scripts
+  // 4. Network-First for HTML pages so deploys apply immediately on phones
+  if (req.mode === 'navigate' || url.endsWith('.html') || url === self.location.origin + '/') {
+    event.respondWith(
+      caches.open(APP_CACHE).then(async (cache) => {
+        try {
+          const fresh = await fetch(req);
+          if (fresh.ok) cache.put(req, fresh.clone());
+          return fresh;
+        } catch (_) {
+          return (await cache.match(req)) || (await cache.match('/index.html'));
+        }
+      })
+    );
+    return;
+  }
+
+  // 5. Stale-While-Revalidate for CSS/JS/CDN scripts
   if (url.startsWith(self.location.origin) || url.includes('cdnjs.cloudflare.com')) {
     event.respondWith(
       caches.open(APP_CACHE).then(async (cache) => {
