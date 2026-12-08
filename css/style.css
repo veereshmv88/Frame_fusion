@@ -183,9 +183,9 @@ body {
   max-width: 480px;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 900px), (orientation: landscape) and (min-width: 560px) {
   .app-shell.wide-editor {
-    max-width: 980px;
+    max-width: 1020px;
   }
 }
 
@@ -805,16 +805,39 @@ input[type="range"]::-webkit-slider-thumb {
   white-space: nowrap;
 }
 
-@media (min-width: 900px) {
+/* Side-by-side layout on phone landscape rotation AND desktop */
+@media (orientation: landscape) and (min-width: 560px), (min-width: 900px) {
   .editor-layout {
     display: grid;
-    grid-template-columns: 380px 1fr;
-    gap: 24px;
+    grid-template-columns: minmax(230px, 42%) 1fr;
+    gap: 16px;
     align-items: start;
-    padding-bottom: 24px;
+    padding-bottom: 20px;
   }
   .editor-preview-col {
     position: sticky;
+    top: 72px;
+  }
+  .editor-preview-col .canvas-stage {
+    width: min(280px, 64vh) !important;
+    height: min(280px, 64vh) !important;
+  }
+  .editor-sheet {
+    position: static;
+    border-radius: var(--radius-xl);
+    max-height: 76vh;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+  }
+  .sheet-handle-wrap { display: none; }
+}
+
+@media (min-width: 900px) {
+  .editor-layout {
+    grid-template-columns: 380px 1fr;
+    gap: 24px;
+  }
+  .editor-preview-col {
     top: 84px;
   }
   .editor-preview-col .canvas-stage {
@@ -822,13 +845,8 @@ input[type="range"]::-webkit-slider-thumb {
     height: 340px !important;
   }
   .editor-sheet {
-    position: static;
-    border-radius: var(--radius-xl);
     max-height: none;
-    box-shadow: var(--shadow-sm);
-    border: 1px solid var(--border);
   }
-  .sheet-handle-wrap { display: none; }
 }
 
 .tool-panel { display: none; }

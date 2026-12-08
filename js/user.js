@@ -86,10 +86,10 @@ function initBgWorker() {
   try {
     bgWorker = new Worker('/js/bg-worker.js', { type: 'module' });
     bgWorker.onmessage = (e) => {
-      const { id, type, pct, blob, message } = e.data;
+      const { id, type, pct, key, blob, message } = e.data;
       const cb = workerCallbacks.get(id);
       if (!cb) return;
-      if (type === 'progress' && cb.onProgress) cb.onProgress(pct);
+      if (type === 'progress' && cb.onProgress) cb.onProgress(pct, key);
       if (type === 'preloaded' || type === 'done') {
         workerCallbacks.delete(id);
         cb.resolve(blob);
@@ -347,21 +347,59 @@ async function runBackgroundRemoval(imageBlob) {
   $('uploadDropCard').style.display = 'none';
   $('bgLoader').style.display = 'block';
   $('cutoutWorkspace').style.display = 'none';
-  $('bgProgressBar').style.width = '10%';
-  $('bgProgressPct').textContent = '10%';
-  $('bgLoaderText').textContent = 'Removing background...';
+
+  let currentPct = 5;
+  let lastWorkerUpdate = Date.now();
+  const setBgProgress = (pct, label) => {
+    currentPct = Math.max(currentPct, Math.min(100, Math.round(pct)));
+    $('bgProgressBar').style.width = `${currentPct}%`;
+    $('bgProgressPct').textContent = `${currentPct}%`;
+    if (label) $('bgLoaderText').textContent = label;
+  };
+
+  setBgProgress(8, 'Preparing photo...');
+
+  // Smoothly advance inference progress when model is cached or computing on CPU
+  const progressTimer = setInterval(() => {
+    const idleMs = Date.now() - lastWorkerUpdate;
+    if (idleMs > 350 && currentPct < 94) {
+      const step = currentPct < 50 ? 4 : currentPct < 80 ? 2 : 1;
+      const label = currentPct < 45 ? 'Loading AI model...' : 'Cutting out subject...';
+      setBgProgress(currentPct + step, label);
+    }
+  }, 300);
 
   try {
     let resultBlob;
     if (bgWorker) {
-      resultBlob = await runWorkerTask('remove', imageBlob, (pct) => {
-        $('bgProgressBar').style.width = `${pct}%`;
-        $('bgProgressPct').textContent = `${pct}%`;
+      resultBlob = await runWorkerTask('remove', imageBlob, (pct, key) => {
+        lastWorkerUpdate = Date.now();
+        if (key && key.startsWith('fetch')) {
+          // Model download stage maps to 10% -> 60%
+          setBgProgress(10 + pct * 0.5, `Downloading AI model... ${pct}%`);
+        } else if (key && key.startsWith('compute')) {
+          // Inference stage maps to 60% -> 95%
+          setBgProgress(60 + pct * 0.35, 'Cutting out subject...');
+        } else {
+          setBgProgress(Math.max(currentPct, pct), 'Removing background...');
+        }
       });
     } else {
       const { removeBackground } = await import('https://esm.sh/@imgly/background-removal@1.5.5');
-      resultBlob = await removeBackground(imageBlob, { model: AI_MODEL_SIZE });
+      resultBlob = await removeBackground(imageBlob, {
+        model: AI_MODEL_SIZE,
+        progress: (key, current, total) => {
+          if (total > 0) {
+            lastWorkerUpdate = Date.now();
+            const pct = Math.round((current / total) * 100);
+            setBgProgress(10 + pct * 0.85, 'Removing background...');
+          }
+        }
+      });
     }
+
+    clearInterval(progressTimer);
+    setBgProgress(100, 'Cutout complete!');
 
     const cutout = new Image();
     cutout.onload = () => {
@@ -372,6 +410,7 @@ async function runBackgroundRemoval(imageBlob) {
     };
     cutout.src = URL.createObjectURL(resultBlob);
   } catch (err) {
+    clearInterval(progressTimer);
     showError('Auto cutout unavailable—switched to Keep Original Background (you can still use Eraser!).');
     state.cutoutImg = state.originalImg;
     state.keepOriginal = true;

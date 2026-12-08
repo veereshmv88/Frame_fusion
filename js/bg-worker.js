@@ -2,13 +2,14 @@
  * ============================================================
  * Background Removal Web Worker (js/bg-worker.js)
  * Runs @imgly/background-removal off the main thread so the phone UI never freezes.
- * Supports background preloading + low-end device ('small') model fallback.
+ * Reports both download (fetch) and inference (compute) progress stages.
  * ============================================================
  */
 let removeBgFn = null;
 
 async function ensureLibrary() {
   if (!removeBgFn) {
+    self.postMessage({ id: 0, type: 'status', stage: 'loading-lib' });
     const mod = await import('https://esm.sh/@imgly/background-removal@1.5.5');
     removeBgFn = mod.removeBackground;
   }
@@ -23,14 +24,13 @@ self.onmessage = async (e) => {
     const chosenModel = model || 'medium';
 
     if (action === 'preload') {
-      // Preload model by running a tiny 2x2 transparent PNG through removeBackground
       const tiny = new OffscreenCanvas(2, 2);
       const tinyBlob = await tiny.convertToBlob({ type: 'image/png' });
       await removeBackground(tinyBlob, {
         model: chosenModel,
         progress: (key, current, total) => {
           if (total > 0) {
-            self.postMessage({ id, type: 'progress', pct: Math.round((current / total) * 100) });
+            self.postMessage({ id, type: 'progress', key, pct: Math.round((current / total) * 100) });
           }
         }
       });
@@ -39,11 +39,12 @@ self.onmessage = async (e) => {
     }
 
     if (action === 'remove') {
+      self.postMessage({ id, type: 'progress', key: 'init', pct: 5 });
       const resultBlob = await removeBackground(blob, {
         model: chosenModel,
         progress: (key, current, total) => {
           if (total > 0) {
-            self.postMessage({ id, type: 'progress', pct: Math.round((current / total) * 100) });
+            self.postMessage({ id, type: 'progress', key, pct: Math.round((current / total) * 100) });
           }
         }
       });
