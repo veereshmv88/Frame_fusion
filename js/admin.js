@@ -132,8 +132,23 @@ window.addEventListener('DOMContentLoaded', async () => {
 
   // Lightbox
   $('btnCloseLightbox').addEventListener('click', () => { $('stickerLightbox').style.display = 'none'; });
-  $('stickerLightbox').addEventListener('click', (e) => {
-    if (e.target.id === 'stickerLightbox') $('stickerLightbox').style.display = 'none';
+  $('lightboxStage')?.addEventListener('click', (e) => {
+    if (e.target.id === 'lightboxStage') $('stickerLightbox').style.display = 'none';
+  });
+  $('btnLightboxDownload')?.addEventListener('click', async () => {
+    const src = $('lightboxImg').src;
+    if (!src) return;
+    const res = await fetch(src);
+    const blob = await res.blob();
+    const ext = src.includes('.webp') ? 'webp' : 'png';
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `download_${Date.now()}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   });
 });
 
@@ -505,6 +520,7 @@ function buildStickerCard(stk) {
 
   item.querySelector('.sticker-thumb').onclick = () => {
     $('lightboxImg').src = stk.image_url;
+    $('lightboxImg').classList.add('checkerboard');
     $('lightboxMeta').textContent = `${stk.creator_name}${quoteText ? ` • "${quoteText}"` : ''}`;
     $('stickerLightbox').style.display = 'flex';
   };
@@ -702,6 +718,7 @@ async function loadPosters() {
 
     item.querySelector('.sticker-thumb').onclick = () => {
       $('lightboxImg').src = p.image_url;
+      $('lightboxImg').classList.remove('checkerboard');
       $('lightboxMeta').textContent = `${p.uploader_name}${p.title ? ` • ${p.title}` : ''}`;
       $('stickerLightbox').style.display = 'flex';
     };
