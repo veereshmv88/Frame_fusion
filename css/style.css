@@ -619,7 +619,8 @@ body {
 }
 
 .sheet-handle-wrap {
-  padding: 10px 0 6px;
+  flex-shrink: 0;
+  padding: 12px 0 8px;
   display: flex;
   justify-content: center;
   cursor: grab;
@@ -627,18 +628,22 @@ body {
 }
 
 .sheet-handle {
-  width: 46px;
+  width: 48px;
   height: 5px;
   border-radius: 999px;
-  background: rgba(113, 113, 122, 0.35);
+  background: rgba(113, 113, 122, 0.4);
 }
 
 .sheet-tabs {
+  flex-shrink: 0;
   display: flex;
+  align-items: center;
   gap: 8px;
   overflow-x: auto;
   padding: 4px 16px 12px;
+  min-height: 56px;
   scrollbar-width: none;
+  touch-action: pan-x;
 }
 .sheet-tabs::-webkit-scrollbar { display: none; }
 
@@ -785,6 +790,7 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .sheet-footer {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;

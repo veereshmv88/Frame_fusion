@@ -538,6 +538,41 @@ function toggleEditorSheet(forceExpand) {
 $('sheetHandleWrap').addEventListener('click', () => toggleEditorSheet());
 $('btnToggleSheet')?.addEventListener('click', () => toggleEditorSheet());
 
+// Reliable drag up/down on both the handle AND the tab bar
+let dragStartY = 0;
+let dragStartX = 0;
+let isDraggingSheet = false;
+
+function onSheetDragStart(clientX, clientY) {
+  dragStartX = clientX;
+  dragStartY = clientY;
+  isDraggingSheet = true;
+}
+
+function onSheetDragEnd(clientX, clientY) {
+  if (!isDraggingSheet) return;
+  isDraggingSheet = false;
+  const dy = clientY - dragStartY;
+  const dx = Math.abs(clientX - dragStartX);
+  // Only trigger if vertical swipe is clear (ignores horizontal tab scrolling)
+  if (Math.abs(dy) > 22 && Math.abs(dy) > dx) {
+    toggleEditorSheet(dy < 0);
+  }
+}
+
+['sheetHandleWrap'].forEach((id) => {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener('pointerdown', (e) => onSheetDragStart(e.clientX, e.clientY));
+  el.addEventListener('pointerup', (e) => onSheetDragEnd(e.clientX, e.clientY));
+});
+
+const sheetTabsEl = document.querySelector('.sheet-tabs');
+if (sheetTabsEl) {
+  sheetTabsEl.addEventListener('touchstart', (e) => onSheetDragStart(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  sheetTabsEl.addEventListener('touchend', (e) => onSheetDragEnd(e.changedTouches[0].clientX, e.changedTouches[0].clientY), { passive: true });
+}
+
 // 1-Tap Color Swatches -> sync hidden/compact color input & trigger input event
 document.querySelectorAll('.swatch-row').forEach((row) => {
   const targetId = row.dataset.swatchTarget;
@@ -569,15 +604,7 @@ sliderReadouts.forEach(([inputId, pillId, fmt]) => {
   }
 });
 
-let sheetTouchStartY = 0;
-$('sheetHandleWrap').addEventListener('touchstart', (e) => {
-  sheetTouchStartY = e.touches[0].clientY;
-}, { passive: true });
-$('sheetHandleWrap').addEventListener('touchend', (e) => {
-  const dy = e.changedTouches[0].clientY - sheetTouchStartY;
-  if (dy < -24) $('editorSheet').classList.add('expanded');
-  if (dy > 24) $('editorSheet').classList.remove('expanded');
-}, { passive: true });
+// (Swipe/drag handled above via onSheetDragStart/End)
 
 function initStickerEditor() {
   if (!fCanvas) {
