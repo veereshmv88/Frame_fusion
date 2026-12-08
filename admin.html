@@ -87,6 +87,7 @@
       <!-- Pill Navigation Tabs -->
       <nav class="admin-tabs">
         <button class="chip active" data-panel="panelGallery" type="button">Gallery</button>
+        <button class="chip" data-panel="panelPosters" type="button">Poster Images (<span id="posterCountBadge">0</span>)</button>
         <button class="chip" data-panel="panelQuotes" type="button">Quotes (<span id="statQuotesCount">0</span>)</button>
         <button class="chip" data-panel="panelUpload" type="button">Upload</button>
         <button class="chip" data-panel="panelSettings" type="button">Settings</button>
@@ -142,15 +143,24 @@
         </button>
       </section>
 
-      <!-- PANEL: UPLOAD (Ready-Made Stickers & Poster Images) -->
-      <section id="panelUpload" class="admin-tab-panel">
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;">
-          <button id="btnSubUploadSticker" class="chip active" type="button">Ready-Made Sticker</button>
-          <button id="btnSubPosterImages" class="chip" type="button">Poster Images (<span id="posterCountBadge">0</span>)</button>
+      <!-- PANEL: POSTER IMAGES (Connected to 2nd Supabase Server) -->
+      <section id="panelPosters" class="admin-tab-panel">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;">
+          <div>
+            <h2 class="screen-title" style="margin: 0; font-size: 1.3rem;">Poster Images</h2>
+            <p class="screen-sub" style="margin: 2px 0 0;">Uploaded from Poster Studio (separate Supabase DB)</p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="poster.html" class="btn btn-sm btn-secondary" target="_blank">Open Poster Page</a>
+            <button id="btnRefreshPosters" class="btn btn-sm btn-dark" type="button">Refresh</button>
+          </div>
         </div>
+        <div id="postersGrid" class="gallery-grid"></div>
+      </section>
 
-        <!-- Sub-section 1: Ready-Made Sticker Upload -->
-        <div id="subUploadSticker" class="card">
+      <!-- PANEL: UPLOAD READY-MADE -->
+      <section id="panelUpload" class="admin-tab-panel">
+        <div class="card">
           <h2 class="screen-title" style="font-size: 1.3rem;">Upload Ready-Made Sticker</h2>
           <p class="screen-sub">Add pre-made club stickers directly to the gallery.</p>
           <form id="adminUploadForm">
@@ -164,21 +174,6 @@
             </div>
             <button class="btn btn-dark btn-block" type="submit">Upload Sticker</button>
           </form>
-        </div>
-
-        <!-- Sub-section 2: Poster Images (Connected to 2nd Supabase Server) -->
-        <div id="subPosterImages" style="display: none;">
-          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px;">
-            <div>
-              <h2 class="screen-title" style="margin: 0; font-size: 1.3rem;">Poster Images</h2>
-              <p class="screen-sub" style="margin: 2px 0 0;">Connected to Poster Supabase DB</p>
-            </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <a href="poster.html" class="btn btn-sm btn-secondary" target="_blank">Open Poster Page</a>
-              <button id="btnRefreshPosters" class="btn btn-sm btn-dark" type="button">Refresh</button>
-            </div>
-          </div>
-          <div id="postersGrid" class="gallery-grid"></div>
         </div>
       </section>
 
