@@ -523,10 +523,50 @@ $('btnToStep4').addEventListener('click', () => {
 });
 
 // ==========================================
-// 5. Screen 4: Editor & Draggable Bottom Sheet
+// 5. Screen 4: Editor & Draggable Glass Bottom Sheet
 // ==========================================
-$('sheetHandleWrap').addEventListener('click', () => {
-  $('editorSheet').classList.toggle('expanded');
+function toggleEditorSheet(forceExpand) {
+  const sheet = $('editorSheet');
+  const expanded = forceExpand !== undefined ? forceExpand : !sheet.classList.contains('expanded');
+  sheet.classList.toggle('expanded', expanded);
+  const toggleBtn = $('btnToggleSheet');
+  if (toggleBtn) {
+    toggleBtn.style.transform = expanded ? 'rotate(180deg)' : 'rotate(0deg)';
+  }
+}
+
+$('sheetHandleWrap').addEventListener('click', () => toggleEditorSheet());
+$('btnToggleSheet')?.addEventListener('click', () => toggleEditorSheet());
+
+// 1-Tap Color Swatches -> sync hidden/compact color input & trigger input event
+document.querySelectorAll('.swatch-row').forEach((row) => {
+  const targetId = row.dataset.swatchTarget;
+  row.querySelectorAll('.swatch-dot').forEach((dot) => {
+    dot.addEventListener('click', () => {
+      row.querySelectorAll('.swatch-dot').forEach((d) => d.classList.remove('active'));
+      dot.classList.add('active');
+      const input = $(targetId);
+      if (input) {
+        input.value = dot.dataset.color;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+  });
+});
+
+// Live numeric readout pills on sliders
+const sliderReadouts = [
+  ['textSize', 'textSizeVal', (v) => `${v}px`],
+  ['textStrokeWidth', 'textStrokeVal', (v) => `${v}px`],
+  ['textCurve', 'textCurveVal', (v) => `${v}°`],
+  ['borderThickness', 'borderThicknessVal', (v) => `${v}px`]
+];
+sliderReadouts.forEach(([inputId, pillId, fmt]) => {
+  const inp = $(inputId);
+  const pill = $(pillId);
+  if (inp && pill) {
+    inp.addEventListener('input', () => { pill.textContent = fmt(inp.value); });
+  }
 });
 
 let sheetTouchStartY = 0;
@@ -669,8 +709,8 @@ function createShapeObject(shapeName, size = 290) {
 
 document.querySelectorAll('.shape-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.shape-btn').forEach((b) => { b.className = 'btn btn-sm btn-secondary shape-btn'; });
-    btn.className = 'btn btn-sm btn-accent shape-btn';
+    document.querySelectorAll('.shape-btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
     state.shape = btn.dataset.shape;
     applyShapeAndBackground();
     updateDieCutBorder();
