@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Poster Upload - Frame Fusion</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/poster.js"></script>
+</head>
+<body>
+  <header class="app-topbar">
+    <div class="topbar-left">
+      <div class="brand-chip">
+        <div class="brand-emoji">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+        </div>
+        <div class="brand-title">Poster Studio</div>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+      <a href="index.html" class="btn btn-sm btn-secondary" style="min-height: 40px; padding: 6px 12px; white-space: nowrap;">Sticker Maker</a>
+      <button id="btnThemeToggle" class="icon-circle-btn" type="button" aria-label="Toggle dark mode">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-shell" style="padding-top: 16px;">
+    <div id="posterError" class="alert alert-error"></div>
+    <div id="posterSuccess" class="alert alert-success"></div>
+
+    <!-- Single Minimal Poster Upload Section -->
+    <section class="card" style="padding: 24px 20px; text-align: center;">
+      <span class="step-badge" style="display: inline-block; margin-bottom: 10px;">Poster Drop</span>
+      <h1 class="screen-title" style="font-size: 1.7rem;">Upload Poster Image</h1>
+      <p class="screen-sub" style="margin-bottom: 18px;">Share your event poster directly to the admin board.</p>
+
+      <div class="control-grid" style="margin-bottom: 12px;">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label" for="posterUploader">Name / USN</label>
+          <input id="posterUploader" class="input" type="text" maxlength="60" placeholder="e.g. Alex (1MS23CS001)" />
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label" for="posterTitle">Poster Title (optional)</label>
+          <input id="posterTitle" class="input" type="text" maxlength="80" placeholder="e.g. Tech Fest" />
+        </div>
+      </div>
+
+      <!-- Dashed Dropzone + Live Preview -->
+      <div id="posterDropZone" class="upload-box" style="padding: 22px 16px; margin-bottom: 16px;">
+        <div id="posterEmptyHint">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="var(--theme-color)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 8px;">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>
+          </svg>
+          <div style="font-weight: 700;">Tap "Choose Poster" to pick an image</div>
+          <div style="font-size: 0.8rem; color: var(--muted);">PNG, JPG, or WEBP up to 10 MB</div>
+        </div>
+        <img id="posterPreview" alt="Poster preview" style="display: none; max-width: 100%; max-height: 260px; border-radius: 16px; margin: 0 auto; object-fit: contain;" />
+        <input id="posterFileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+      </div>
+
+      <!-- Progress Bar (hidden until upload) -->
+      <div id="posterProgressWrap" class="progress-card" style="display: none; text-align: left; margin-bottom: 14px;">
+        <div class="progress-header">
+          <span id="posterProgressText">Uploading poster...</span>
+          <span id="posterProgressPct">30%</span>
+        </div>
+        <div class="progress-track">
+          <div id="posterProgressBar" class="progress-fill" style="width: 30%;"></div>
+        </div>
+      </div>
+
+      <!-- Two Side-by-Side Buttons: Choose Poster + Upload Poster -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <button id="btnChoosePoster" class="btn btn-secondary" type="button" style="min-height: 52px;">
+          Choose Poster
+        </button>
+        <button id="btnUploadPoster" class="btn btn-dark" type="button" disabled style="min-height: 52px;">
+          Upload Poster
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

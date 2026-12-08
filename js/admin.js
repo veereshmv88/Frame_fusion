@@ -11,6 +11,7 @@ const $ = (id) => document.getElementById(id);
 const PAGE_SIZE = 24;
 
 let sb = null;
+let posterSb = null;
 let allQuotes = [];
 let loadedStickers = [];
 let galleryOffset = 0;
@@ -82,6 +83,7 @@ function showDashboard() {
 // ==========================================
 window.addEventListener('DOMContentLoaded', async () => {
   sb = window.getSupabaseClient ? window.getSupabaseClient() : null;
+  posterSb = window.getPosterSupabaseClient ? window.getPosterSupabaseClient() : null;
   if (!sb) {
     $('configBanner').classList.add('visible');
     $('loginCard').style.display = 'none';
@@ -139,7 +141,7 @@ window.addEventListener('DOMContentLoaded', async () => {
 // 2. Dashboard Data, RPC Stats & Realtime INSERTs
 // ==========================================
 async function loadAllDashboardData() {
-  await Promise.all([loadSettings(), loadQuotes(), loadStats(), resetAndLoadGallery()]);
+  await Promise.all([loadSettings(), loadQuotes(), loadStats(), resetAndLoadGallery(), loadPosters()]);
 }
 
 async function loadStats() {
@@ -634,3 +636,99 @@ $('adminUploadForm')?.addEventListener('submit', async (e) => {
   showAlert('Ready-made sticker uploaded!', true);
   await Promise.all([loadStats(), resetAndLoadGallery()]);
 });
+
+// ==========================================
+// 6. Poster Images Section (2nd Supabase Server)
+// ==========================================
+$('btnSubUploadSticker')?.addEventListener('click', () => {
+  $('btnSubUploadSticker').classList.add('active');
+  $('btnSubPosterImages').classList.remove('active');
+  $('subUploadSticker').style.display = 'block';
+  $('subPosterImages').style.display = 'none';
+});
+
+$('btnSubPosterImages')?.addEventListener('click', () => {
+  $('btnSubPosterImages').classList.add('active');
+  $('btnSubUploadSticker').classList.remove('active');
+  $('subUploadSticker').style.display = 'none';
+  $('subPosterImages').style.display = 'block';
+  loadPosters();
+});
+
+$('btnRefreshPosters')?.addEventListener('click', loadPosters);
+
+async function loadPosters() {
+  if (!posterSb) return;
+  const { data, error } = await posterSb
+    .from('posters')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(200);
+
+  if (error) return showAlert('Could not load posters: ' + error.message);
+
+  const posters = data || [];
+  if ($('posterCountBadge')) $('posterCountBadge').textContent = posters.length;
+
+  const grid = $('postersGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  if (posters.length === 0) {
+    grid.innerHTML = '<div class="card empty-state" style="grid-column: 1 / -1; text-align: center; color: var(--muted);">No poster images uploaded yet. Share poster.html!</div>';
+    return;
+  }
+
+  posters.forEach((p) => {
+    const item = document.createElement('div');
+    item.className = 'sticker-item';
+    const timeStr = new Date(p.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    item.innerHTML = `
+      <div class="sticker-overlay-actions">
+        <button class="mini-icon-btn dl-poster-btn" type="button" title="Download">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        </button>
+        <button class="mini-icon-btn danger del-poster-btn" type="button" title="Delete">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/></svg>
+        </button>
+      </div>
+      <img class="sticker-thumb" src="${p.image_url}" alt="${escapeHtml(p.title || p.uploader_name)}" loading="lazy" style="cursor: zoom-in; object-fit: cover; padding: 0;" />
+      <div class="sticker-meta">
+        <div style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(p.uploader_name)}</div>
+        ${p.title ? `<div style="color: var(--theme-color); font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(p.title)}</div>` : ''}
+        <div style="color: var(--muted); font-size: 0.72rem;">${timeStr}</div>
+      </div>
+    `;
+
+    item.querySelector('.sticker-thumb').onclick = () => {
+      $('lightboxImg').src = p.image_url;
+      $('lightboxMeta').textContent = `${p.uploader_name}${p.title ? ` • ${p.title}` : ''}`;
+      $('stickerLightbox').style.display = 'flex';
+    };
+
+    item.querySelector('.dl-poster-btn').onclick = async () => {
+      const res = await fetch(p.image_url);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `poster_${p.id.slice(0, 6)}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    };
+
+    item.querySelector('.del-poster-btn').onclick = async () => {
+      if (!confirm('Delete this poster?')) return;
+      const { error: delErr } = await posterSb.from('posters').delete().eq('id', p.id);
+      if (delErr) return showAlert(delErr.message);
+      const part = p.image_url.split('/posters/')[1];
+      if (part) await posterSb.storage.from('posters').remove([decodeURIComponent(part)]);
+      item.remove();
+      loadPosters();
+    };
+
+    grid.appendChild(item);
+  });
+}
